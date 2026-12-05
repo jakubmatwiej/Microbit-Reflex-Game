@@ -50,3 +50,26 @@ def dodaj_wynik(dane: Wynik):
 @app.get("/")
 def start():
     return {"message": "Microbit Reflex Game API dziala!"}
+
+# Pobieranie rankingu z Firebase
+@app.get("/ranking")
+def pobierz_ranking():
+    dane = db.reference("wyniki").get() or {}
+
+    ranking = []
+
+    for rekord in dane.values():
+        if isinstance(rekord, dict):
+            try:
+                ranking.append({
+                    "id": str(rekord["id"]),
+                    "wynik": int(rekord["wynik"]),
+                    "data": rekord.get("data", "")
+                })
+            except (KeyError, ValueError, TypeError):
+                continue
+
+    # Najkrotszy czas reakcji jest najlepszy
+    ranking.sort(key=lambda gracz: gracz["wynik"])
+
+    return ranking
