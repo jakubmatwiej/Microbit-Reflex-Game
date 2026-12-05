@@ -1,0 +1,232 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microbit Reflex Game - Ranking</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #101827;
+            color: #ffffff;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #38bdf8;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #a7b5ca;
+            margin-bottom: 35px;
+        }
+
+        .panel {
+            background: #1e293b;
+            border-radius: 14px;
+            padding: 25px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: 22px;
+        }
+
+        button {
+            background: #0284c7;
+            border: none;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 15px;
+            border-bottom: 1px solid #334155;
+        }
+
+        th {
+            color: #93c5fd;
+        }
+
+        tr:hover {
+            background: #28374d;
+        }
+
+        .position {
+            font-weight: bold;
+            color: #facc15;
+        }
+
+        .score {
+            font-weight: bold;
+            color: #4ade80;
+        }
+
+        #status {
+            color: #a7b5ca;
+            margin-bottom: 15px;
+        }
+
+        .footer {
+            text-align: center;
+            color: #94a3b8;
+            margin-top: 25px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🎮 Microbit Reflex Game</h1>
+        <p class="subtitle">
+            Ranking czasu reakcji graczy
+        </p>
+
+        <div class="panel">
+            <div class="header">
+                <h2>🏆 Ranking wyników</h2>
+                <button onclick="pobierzRanking()">
+                    Odśwież ranking
+                </button>
+            </div>
+
+            <p id="status">Ładowanie wyników...</p>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Miejsce</th>
+                            <th>ID gracza</th>
+                            <th>Czas reakcji</th>
+                            <th>Data rozgrywki</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <p class="footer">
+            Projekt Microbit Reflex Game | Jakub Matwiejczuk
+        </p>
+    </div>
+
+    <script>
+        const API_URL =
+            "https://microbit-reflex-game.vercel.app/ranking";
+
+        async function pobierzRanking() {
+            const status = document.getElementById("status");
+            const tabela = document.getElementById("ranking");
+
+            status.textContent = "Pobieranie wyników...";
+            tabela.innerHTML = "";
+
+            try {
+                const odpowiedz = await fetch(API_URL);
+
+                if (!odpowiedz.ok) {
+                    throw new Error("Błąd HTTP: " + odpowiedz.status);
+                }
+
+                const wyniki = await odpowiedz.json();
+
+                if (!Array.isArray(wyniki)) {
+                    throw new Error("Nieprawidłowy format danych");
+                }
+
+                // Najkrótszy czas reakcji jest najlepszy
+                wyniki.sort((a, b) => a.wynik - b.wynik);
+
+                if (wyniki.length === 0) {
+                    status.textContent = "Brak zapisanych wyników.";
+                    return;
+                }
+
+                wyniki.forEach((gracz, indeks) => {
+                    const wiersz = document.createElement("tr");
+
+                    const miejsce = document.createElement("td");
+                    miejsce.className = "position";
+                    miejsce.textContent = indeks + 1;
+
+                    const id = document.createElement("td");
+                    id.textContent = gracz.id;
+
+                    const wynik = document.createElement("td");
+                    wynik.className = "score";
+                    wynik.textContent = gracz.wynik + " ms";
+
+                    const data = document.createElement("td");
+                    data.textContent = gracz.data
+                        ? new Date(gracz.data).toLocaleString("pl-PL")
+                        : "Brak daty";
+
+                    wiersz.appendChild(miejsce);
+                    wiersz.appendChild(id);
+                    wiersz.appendChild(wynik);
+                    wiersz.appendChild(data);
+
+                    tabela.appendChild(wiersz);
+                });
+
+                status.textContent =
+                    "Liczba zapisanych wyników: " + wyniki.length;
+
+            } catch (blad) {
+                status.textContent =
+                    "Nie udało się pobrać rankingu.";
+                console.error("Błąd pobierania danych:", blad);
+            }
+        }
+
+        // Automatyczne pobranie przy otwarciu strony
+        pobierzRanking();
+    </script>
+</body>
+</html>
