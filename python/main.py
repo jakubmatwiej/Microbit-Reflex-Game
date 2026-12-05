@@ -1,6 +1,7 @@
 
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import firebase_admin
 from firebase_admin import credentials, db
@@ -27,6 +28,16 @@ firebase_admin.initialize_app(cred, {
 })
 
 app = FastAPI()
+
+
+# Zezwolenie stronie WWW na komunikacje z API
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
 
 # Format danych od wykladowcy
 class Wynik(BaseModel):
